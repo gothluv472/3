@@ -126,10 +126,12 @@ async function sendMail(env, to, code) {
 
 // senha do dev "goth": vem do segredo GOTH_SENHA; trocada pelo painel, fica no banco (PBKDF2)
 async function devAuth(db, env) {
+  // Trocar o segredo GOTH_SENHA no Cloudflare sempre redefine a senha (serve como "esqueci a senha do dev").
   const r = await db.prepare("SELECT v FROM kv WHERE k='devauth'").first();
-  if (r) return JSON.parse(r.v);
+  const envSeen = env.GOTH_SENHA ? await sha('env:' + env.GOTH_SENHA) : null;
+  if (r) { const d = JSON.parse(r.v); if (!envSeen || d.envSeen === envSeen || d.from === envSeen) return d; }
   if (!env.GOTH_SENHA) return null;
-  const salt = rid(16), d = { salt, hash: await pbkdf2(env.GOTH_SENHA, salt), temp: false, from: await sha('env:' + env.GOTH_SENHA) };
+  const salt = rid(16), d = { salt, hash: await pbkdf2(env.GOTH_SENHA, salt), temp: false, envSeen };
   await db.prepare("INSERT OR REPLACE INTO kv (k,v,exp) VALUES ('devauth',?,?)").bind(JSON.stringify(d), 9e15).run();
   return d;
 }
@@ -175,7 +177,7 @@ async function api(req, env, ctx, url) {
     if (!s || !s.dev) return send(401, { erro: 'Entre como dev' });
     const b = await readJson(req, 4096), pw = String(b.pass || '');
     if (pw.length < 8) return send(400, { erro: 'Mínimo de 8 caracteres' });
-    const salt = rid(16), d = { salt, hash: await pbkdf2(pw, salt), temp: false };
+    const old = await devAuth(db, env), salt = rid(16), d = { salt, hash: await pbkdf2(pw, salt), temp: false, envSeen: old && (old.envSeen || old.from) };
     await db.batch([db.prepare("INSERT OR REPLACE INTO kv (k,v,exp) VALUES ('devauth',?,?)").bind(JSON.stringify(d), 9e15), ...logAccess(db, 'senha do dev alterada', 'goth (dev)', ip)]);
     return send(200, { ok: true });
   }

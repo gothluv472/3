@@ -1687,7 +1687,7 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
       });
       if (msg) acBody.append(h('div', { class: 'ok', text: msg }));
       acBody.append(h('p', { class: 'muted', text: 'Entre para acompanhar seus pedidos e pagamentos.' }), f,
-        h('small', { class: 'muted', style: 'font-size:11px;opacity:.6', text: 'versão 28/11 21h40' + (SRV ? ' · servidor' : LSOK ? ' · sem servidor' : ' · pré-visualização: os dados somem ao recarregar') }),
+        h('small', { class: 'muted', style: 'font-size:11px;opacity:.6', text: 'versão 29/11 02h00' + (SRV ? ' · servidor' : LSOK ? ' · sem servidor' : ' · pré-visualização: os dados somem ao recarregar') }),
         h('div', { class: 'acnew' }, h('span', { class: 'muted', text: 'Ainda não tem conta?' }), h('button', { type: 'button', class: 'btn sm ghost', onclick: () => signupFlow(em.value.trim().toLowerCase()) }, 'Criar conta')));
       return;
     }
@@ -2149,7 +2149,7 @@ var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,
         h('label', {}, SRV ? 'Senha do goth' : (auth.temp ? 'Senha temporária do dev' : 'Senha do dev'), pw), er, h('button', { class: 'btn ghost', type: 'submit' }, 'Entrar com senha'));
       f.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (SRV) { const r = await api('POST', '/api/dev-login', { user: 'goth', pass: pw.value }); if (!r.ok) { er.textContent = r.status === 429 ? 'Muitas tentativas. Espere alguns minutos.' : 'Senha incorreta.'; return; } if (r.j && r.j.temp) { tab = 'senha'; forcePass = true; } setDevOn(true); renderDev(); return; }
+        if (SRV) { const r = await api('POST', '/api/dev-login', { user: 'goth', pass: pw.value }); if (!r.ok) { er.textContent = r.status === 429 ? 'Muitas tentativas. Espere 10 minutos.' : r.status === 503 ? 'A senha do goth ainda não foi criada. No Cloudflare: Worker → Settings → Variables and Secrets → Add → Secret, nome GOTH_SENHA, e coloque a sua senha.' : 'Senha incorreta. A senha é a que você colocou no segredo GOTH_SENHA do Cloudflare.'; return; } if (r.j && r.j.temp) { tab = 'senha'; forcePass = true; } setDevOn(true); renderDev(); return; }
         if ((await sha(auth.salt + pw.value)) !== auth.hash) { er.textContent = 'Senha incorreta.'; return; }
         setDevOn(true);
         if (auth.temp) { tab = 'senha'; forcePass = true; }
